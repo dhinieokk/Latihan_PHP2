@@ -1,3 +1,7 @@
+<?php
+//menyertakan code dari file koneksi
+include "koneksi.php";
+?>
 <!doctype html>
 <html lang="id">
   <head>
@@ -110,11 +114,7 @@
     </div>
 
     <?php
-    // User-defined function untuk memproses login (sesuai materi Fungsi & Latihan 2)
-    function prosesLogin($userInput, $passInput) {
-        // Variabel username dan password dummy
-        $username = "admin";
-        $password = "123456";
+
 
         $hasil = "";
 
@@ -127,20 +127,38 @@
             return $hasil;
         }
 
-        // Perulangan foreach untuk menampilkan isi array $_POST
-        foreach ($_POST as $key => $val) {
-            $hasil .= htmlspecialchars($key) . " : " . htmlspecialchars($val) . "<br>";
-        }
+        //jika lolos semua validasi
+        				$username = $userInput; 
+        $password = md5($passInput); //menggunakan fungsi enkripsi md5 supaya sama dengan password  yang tersimpan di database
+
+        //prepared statement
+        $stmt = $conn->prepare("SELECT * 
+                                FROM user 
+                                WHERE username=? AND password=?");
+
+        //parameter binding 
+        $stmt->bind_param("ss", $username, $password);//username string dan password string
+        
+        //database executes the statement
+        $stmt->execute();
+        
+        //menampung hasil eksekusi
+        $hasil = $stmt->get_result();
+        
+        //mengambil baris dari hasil sebagai array asosiatif
+        $row = $hasil->fetch_array(MYSQLI_ASSOC);
 
         // Struktur kontrol & operator logika AND untuk mencocokkan data dummy
-        if ($userInput == $username AND $passInput == $password) {
-            $hasil .= '<span class="text-success fw-semibold">Username dan Password Benar</span>';
+        //check apakah ada baris hasil data user yang cocok
+       	if (!empty($row)) { 
+            //jika data ada (berhasil), alihkan ke halaman admin
+            header("location:admin.php");
         } else {
-            $hasil .= '<span class="text-danger fw-semibold">Username dan Password Salah</span>';
+            //jika data tidak ada (gagal), tetap di halaman login
+            header("location:login.php");
         }
-
-        return $hasil;
     }
+    ?>
 
     // Superglobal $_SERVER untuk mengecek request method POST
     if ($_SERVER["REQUEST_METHOD"] == "POST") {
