@@ -1,3 +1,7 @@
+<?php
+//menyertakan code dari file koneksi
+include "koneksi.php";
+?>
 <!DOCTYPE html>
 <html lang="id" style="scroll-behavior: smooth;">
 <head>
@@ -5,7 +9,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Daily Journal - 16210</title>
     
-    <link rel="icon" href="logo.pngit branch -M maing" type="image/png">
+    <link rel="icon" href="img/logo.png" type="image/png">
     
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     
@@ -232,33 +236,31 @@
                 <h2 class="fw-bold" style="color: var(--udinus-blue);">Article</h2>
             </div>
             <div class="row row-cols-1 row-cols-md-3 g-4 justify-content-center">
-                <div class="col">
-                    <div class="card h-100 shadow-sm border-0 rounded-4 card-hover overflow-hidden">
-                        <img src="4.jpeg" class="card-img-top gallery-img" alt="Article 1">
-                        <div class="card-body text-center p-4">
-                            <h6 class="card-title fw-bold text-dark mb-3">Bar</h6>
-                            <p class="card-text text-secondary" style="font-size: 0.85rem;">It is about more than just coffee blends or collections of recipe books. Coffee teaches us how to serve guests.</p>
+                <?php
+                $sql = "SELECT * FROM article ORDER BY tanggal DESC";
+                $hasil = $conn->query($sql);
+
+                while ($row = $hasil->fetch_assoc()) {
+                ?>
+                    <!-- col begin -->
+                    <div class="col">
+                        <div class="card h-100 shadow-sm border-0 rounded-4 card-hover overflow-hidden">
+                            <img src="img/<?= htmlspecialchars($row['gambar']) ?>" class="card-img-top gallery-img" alt="<?= htmlspecialchars($row['judul']) ?>" />
+                            <div class="card-body text-center p-4">
+                                <h6 class="card-title fw-bold text-dark mb-3"><?= htmlspecialchars($row['judul']) ?></h6>
+                                <p class="card-text text-secondary" style="font-size: 0.85rem;">
+                                    <?= htmlspecialchars($row['isi']) ?>
+                                </p>
+                            </div>
+                            <div class="card-footer bg-transparent border-0 text-center pb-3">
+                                <small class="text-muted"><?= $row['tanggal'] ?></small>
+                            </div>
                         </div>
                     </div>
-                </div>
-                <div class="col">
-                    <div class="card h-100 shadow-sm border-0 rounded-4 card-hover overflow-hidden">
-                        <img src="5.jpeg" class="card-img-top gallery-img" alt="Article 2">
-                        <div class="card-body text-center p-4">
-                            <h6 class="card-title fw-bold text-dark mb-3">Home</h6>
-                            <p class="card-text text-secondary" style="font-size: 0.85rem;">It isn’t always about a place to return to. A warm setting where everyone gathers is far more soothing.</p>
-                        </div>
-                    </div>
-                </div>
-                <div class="col">
-                    <div class="card h-100 shadow-sm border-0 rounded-4 card-hover overflow-hidden">
-                        <img src="6.jpeg" class="card-img-top gallery-img" alt="Article 3">
-                        <div class="card-body text-center p-4">
-                            <h6 class="card-title fw-bold text-dark mb-3">Government</h6>
-                            <p class="card-text text-secondary" style="font-size: 0.85rem;">Is it merely about positions and power? Isn't it, in fact, something far greater—the seizure of rights?</p>
-                        </div>
-                    </div>
-                </div>
+                    <!-- col end -->
+                <?php
+                }
+                ?>
             </div>
         </section>
 

@@ -1,6 +1,63 @@
 <?php
+//memulai session atau melanjutkan session yang sudah ada
+session_start();
+
 //menyertakan code dari file koneksi
 include "koneksi.php";
+
+//check jika sudah ada user yang login arahkan ke halaman admin
+if (isset($_SESSION['username'])) {
+    header("location:admin.php");
+    exit;
+}
+
+$loginError = "";
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    $userInput = trim($_POST['user'] ?? '');
+    $passInput = trim($_POST['pass'] ?? '');
+
+    if ($userInput == "") {
+        $loginError = '<span class="text-danger fw-semibold">Username tidak boleh kosong!</span>';
+    } elseif ($passInput == "") {
+        $loginError = '<span class="text-danger fw-semibold">Password tidak boleh kosong!</span>';
+    } else {
+        $username = $userInput;
+        $password = md5($passInput);
+
+        //prepared statement
+        $stmt = $conn->prepare("SELECT username 
+                                FROM user 
+                                WHERE username=? AND password=?");
+
+        //parameter binding 
+        $stmt->bind_param("ss", $username, $password);
+
+        //database executes the statement
+        $stmt->execute();
+
+        //menampung hasil eksekusi
+        $hasil = $stmt->get_result();
+
+        //mengambil baris dari hasil sebagai array asosiatif
+        $row = $hasil->fetch_array(MYSQLI_ASSOC);
+
+        //check apakah ada baris hasil data user yang cocok
+        if (!empty($row)) {
+            //jika ada, simpan variable username pada session
+            $_SESSION['username'] = $row['username'];
+
+            //mengalihkan ke halaman admin
+            header("location:admin.php");
+            exit;
+        } else {
+            //jika data tidak ada (gagal), tampilkan pesan gagal login
+            $loginError = '<span class="text-danger fw-semibold">Username atau password salah!</span>';
+        }
+
+        $stmt->close();
+    }
+}
 ?>
 <!doctype html>
 <html lang="id">
@@ -8,7 +65,7 @@ include "koneksi.php";
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Login | My Daily Journal</title>
-    <link rel="icon" href="logo.png" type="image/png" />
+    <link rel="icon" href="img/logo.png" type="image/png" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
@@ -113,70 +170,17 @@ include "koneksi.php";
       </div>
     </div>
 
-    <?php
-
-
-        $hasil = "";
-
-        // Validasi server-side: cek apakah username atau password kosong
-        if ($userInput == "") {
-            $hasil .= '<span class="text-danger fw-semibold">Username tidak boleh kosong!</span>';
-            return $hasil;
-        } elseif ($passInput == "") {
-            $hasil .= '<span class="text-danger fw-semibold">Password tidak boleh kosong!</span>';
-            return $hasil;
-        }
-
-        //jika lolos semua validasi
-        				$username = $userInput; 
-        $password = md5($passInput); //menggunakan fungsi enkripsi md5 supaya sama dengan password  yang tersimpan di database
-
-        //prepared statement
-        $stmt = $conn->prepare("SELECT * 
-                                FROM user 
-                                WHERE username=? AND password=?");
-
-        //parameter binding 
-        $stmt->bind_param("ss", $username, $password);//username string dan password string
-        
-        //database executes the statement
-        $stmt->execute();
-        
-        //menampung hasil eksekusi
-        $hasil = $stmt->get_result();
-        
-        //mengambil baris dari hasil sebagai array asosiatif
-        $row = $hasil->fetch_array(MYSQLI_ASSOC);
-
-        // Struktur kontrol & operator logika AND untuk mencocokkan data dummy
-        //check apakah ada baris hasil data user yang cocok
-       	if (!empty($row)) { 
-            //jika data ada (berhasil), alihkan ke halaman admin
-            header("location:admin.php");
-        } else {
-            //jika data tidak ada (gagal), tetap di halaman login
-            header("location:login.php");
-        }
-    }
-    ?>
-
-    // Superglobal $_SERVER untuk mengecek request method POST
-    if ($_SERVER["REQUEST_METHOD"] == "POST") {
-        // Mengambil input dari superglobal $_POST dengan built-in function trim()
-        $userInput = trim($_POST['user'] ?? '');
-        $passInput = trim($_POST['pass'] ?? '');
-
-        echo '<div class="container mt-3 pb-5">';
-        echo '  <div class="row">';
-        echo '    <div class="col-12 col-sm-8 col-md-6 m-auto">';
-        echo '      <div class="bg-white rounded-4 shadow-sm p-3 result-box text-udinus">';
-        echo          prosesLogin($userInput, $passInput);
-        echo '      </div>';
-        echo '    </div>';
-        echo '  </div>';
-        echo '</div>';
-    }
-    ?>
+    <?php if ($loginError !== ""): ?>
+    <div class="container mt-3 pb-5">
+      <div class="row">
+        <div class="col-12 col-sm-8 col-md-6 m-auto">
+          <div class="bg-white rounded-4 shadow-sm p-3 result-box text-udinus">
+            <?= $loginError ?>
+          </div>
+        </div>
+      </div>
+    </div>
+    <?php endif; ?>
 
     <!-- Validasi sisi client menggunakan JavaScript -->
     <script>
